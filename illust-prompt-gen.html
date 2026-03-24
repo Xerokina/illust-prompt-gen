@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>イラストお題ジェネレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #04070f;
+  --surface: #080e1a;
+  --surf2:   #0d1525;
+  --cyan:    #00e5ff;
+  --pink:    #ff2d78;
+  --purple:  #9b4dff;
+  --text:    #cce8ff;
+  --muted:   #3a5a7a;
+  --border:  #0d2a42;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  padding: 28px 16px 60px;
+  overflow-x: hidden;
+}
+
+/* grid bg */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+/* scanlines */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+  pointer-events: none; z-index: 0;
+}
+
+.wrapper { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* HEADER */
+header { text-align: center; margin-bottom: 40px; }
+
+.header-line {
+  display: flex; align-items: center; gap: 10px;
+  justify-content: center; margin-bottom: 12px;
+}
+.header-line::before { content:''; flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--cyan)); }
+.header-line::after  { content:''; flex:1; height:1px; background: linear-gradient(90deg, var(--cyan), transparent); }
+
+.eyebrow {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px; letter-spacing: .35em;
+  color: var(--cyan); text-shadow: 0 0 12px var(--cyan); white-space: nowrap;
+}
+h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(18px, 5vw, 30px); font-weight: 900;
+  letter-spacing: .06em; line-height: 1.3; color: #fff;
+  text-shadow: 0 0 30px var(--cyan), 0 0 60px rgba(0,229,255,.3);
+}
+h1 .hi  { color: var(--cyan); }
+h1 .hi2 { color: var(--pink); text-shadow: 0 0 30px var(--pink); }
+.header-sub { font-family:'Orbitron',monospace; font-size:9px; letter-spacing:.25em; color:var(--muted); margin-top:8px; }
+
+/* ROLL ALL BTN */
+.roll-all-btn {
+  display: block; width: 100%; padding: 18px 24px;
+  background: transparent; border: 1px solid var(--cyan);
+  color: var(--cyan); font-family: 'Orbitron', monospace;
+  font-size: 15px; font-weight: 700; letter-spacing: .15em;
+  cursor: pointer; position: relative; margin-bottom: 28px;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  transition: background .2s, box-shadow .2s;
+  text-shadow: 0 0 10px var(--cyan);
+  box-shadow: 0 0 20px rgba(0,229,255,.15), inset 0 0 20px rgba(0,229,255,.05);
+}
+.roll-all-btn:hover { background: rgba(0,229,255,.08); box-shadow: 0 0 40px rgba(0,229,255,.3), inset 0 0 30px rgba(0,229,255,.1); }
+.roll-all-btn:active { transform: scale(.98); }
+.roll-all-btn::before { content:''; position:absolute; top:-1px; right:-1px; width:6px; height:6px; border-top:2px solid var(--pink); border-right:2px solid var(--pink); }
+.roll-all-btn::after  { content:''; position:absolute; bottom:-1px; left:-1px; width:6px; height:6px; border-bottom:2px solid var(--pink); border-left:2px solid var(--pink); }
+.btn-sub { display:block; font-size:9px; font-weight:400; letter-spacing:.2em; opacity:.5; margin-top:4px; color:var(--text); text-shadow:none; }
+
+/* CARDS */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width:480px) { .cards { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 14px 16px; position: relative;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  transition: border-color .25s, box-shadow .25s;
+}
+.card::before {
+  content:''; position:absolute; top:0; right:0;
+  width:10px; height:10px;
+  border-top:1px solid var(--cyan); border-right:1px solid var(--cyan);
+  opacity:.3; transition: opacity .2s;
+}
+.card:hover { border-color: rgba(0,229,255,.35); box-shadow: 0 0 20px rgba(0,229,255,.07); }
+.card:hover::before { opacity: 1; }
+.card.color-card { grid-column: 1 / -1; }
+
+.card-label {
+  font-family: 'Orbitron', monospace; font-size: 9px;
+  letter-spacing: .22em; color: var(--muted);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 7px; text-transform: uppercase;
+}
+.card-label .bar { width:16px; height:2px; background: linear-gradient(90deg, var(--cyan), transparent); flex-shrink:0; }
+
+.card-value {
+  font-size: 18px; font-weight: 700; min-height: 28px;
+  color: #fff; word-break: break-all; line-height: 1.4;
+}
+
+.color-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.swatch {
+  width:38px; height:38px; border:1px solid rgba(255,255,255,.15); flex-shrink:0;
+  clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+  transition: box-shadow .3s;
+}
+.color-name { font-size:18px; font-weight:700; color:#fff; }
+.color-hex  { font-family:'Orbitron',monospace; font-size:11px; color:var(--muted); margin-top:2px; }
+
+.card-foot { margin-top: 12px; }
+.roll-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); padding: 4px 12px;
+  font-size: 10px; font-family: 'Orbitron', monospace; letter-spacing: .1em;
+  cursor: pointer;
+  clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  transition: border-color .15s, color .15s, text-shadow .15s;
+}
+.roll-btn:hover { border-color:var(--cyan); color:var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+.roll-btn:active { opacity:.6; }
+
+/* ANIMATIONS */
+@keyframes glitch-in {
+  0%   { opacity:0; transform:translateX(-4px); clip-path:inset(40% 0 40% 0); }
+  20%  { opacity:1; transform:translateX(2px);  clip-path:inset(0% 0 0% 0); color:var(--cyan); }
+  60%  { transform:translateX(-1px); }
+  100% { transform:translateX(0); color:#fff; }
+}
+.glitched { animation: glitch-in .3s ease forwards; }
+
+/* OUTPUT */
+.output-section { margin-top: 16px; }
+.output-box {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 16px; position: relative;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.output-box::before { content:''; position:absolute; top:0; right:0; width:14px; height:14px; border-top:1px solid var(--pink); border-right:1px solid var(--pink); opacity:.7; }
+.output-box::after  { content:''; position:absolute; bottom:0; left:0; width:14px; height:14px; border-bottom:1px solid var(--pink); border-left:1px solid var(--pink); opacity:.7; }
+
+.output-label {
+  font-family:'Orbitron',monospace; font-size:9px; letter-spacing:.25em;
+  color:var(--pink); text-shadow:0 0 10px var(--pink);
+  margin-bottom:14px; display:flex; align-items:center; gap:8px;
+}
+.output-label::before { content:''; display:inline-block; width:20px; height:2px; background:linear-gradient(90deg,var(--pink),transparent); }
+
+.output-text { font-size:12px; line-height:2.1; color:var(--muted); white-space:pre-wrap; min-height:40px; }
+.output-text em { font-style:normal; color:var(--cyan); font-weight:700; text-shadow:0 0 8px rgba(0,229,255,.5); }
+
+.output-actions { margin-top: 14px; }
+.copy-btn {
+  background: transparent; border: 1px solid var(--pink);
+  color: var(--pink); padding: 7px 20px;
+  font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700; letter-spacing: .15em;
+  cursor: pointer;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  transition: background .15s, box-shadow .15s;
+  text-shadow: 0 0 8px var(--pink); box-shadow: 0 0 12px rgba(255,45,120,.15);
+}
+.copy-btn:hover { background:rgba(255,45,120,.1); box-shadow:0 0 24px rgba(255,45,120,.3); }
+.copy-btn:active { opacity:.7; }
+.copy-btn.copied { border-color:var(--cyan); color:var(--cyan); text-shadow:0 0 8px var(--cyan); box-shadow:0 0 24px rgba(0,229,255,.3); }
+
+#particles { position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.45; }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="wrapper">
+
+  <header>
+    <div class="header-line"><span class="eyebrow">ILLUST PROMPT GENERATOR</span></div>
+    <h1>今日の<span class="hi">お題</span>、<span class="hi2">ROLL</span>せよ。</h1>
+    <p class="header-sub">VER.3.0 — RANDOM PROMPT SYSTEM</p>
+  </header>
+
+  <button class="roll-all-btn" onclick="rollAll()">
+    ◈ GENERATE ALL
+    <span class="btn-sub">全項目をまとめてランダム生成</span>
+  </button>
+
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>見た目の性別</div>
+      <div class="card-value" id="val-gender">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('gender')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>年齢帯</div>
+      <div class="card-value" id="val-age">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('age')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>表情 / 感情</div>
+      <div class="card-value" id="val-expression">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('expression')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>顔の向き / アングル</div>
+      <div class="card-value" id="val-angle">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('angle')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>髪型</div>
+      <div class="card-value" id="val-hair">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('hair')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>姿勢 / ポーズ</div>
+      <div class="card-value" id="val-pose">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('pose')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>服装 / 衣装</div>
+      <div class="card-value" id="val-outfit">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('outfit')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>季節 / 天気</div>
+      <div class="card-value" id="val-weather">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('weather')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>場所</div>
+      <div class="card-value" id="val-scene">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('scene')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span class="bar"></span>キャラの性格 / 雰囲気</div>
+      <div class="card-value" id="val-vibe">—</div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('vibe')">↺ REROLL</button></div>
+    </div>
+
+    <div class="card color-card">
+      <div class="card-label"><span class="bar"></span>テーマカラー</div>
+      <div class="color-row">
+        <div class="swatch" id="swatch"></div>
+        <div>
+          <div class="color-name" id="val-color">—</div>
+          <div class="color-hex"  id="val-hex"></div>
+        </div>
+      </div>
+      <div class="card-foot"><button class="roll-btn" onclick="rollOne('color')">↺ REROLL</button></div>
+    </div>
+
+  </div><!-- /.cards -->
+
+  <div class="output-section">
+    <div class="output-box">
+      <div class="output-label">OUTPUT — このお題で描いたよ！</div>
+      <div class="output-text" id="output-text">まずROLLしてね ◈</div>
+      <div class="output-actions">
+        <button class="copy-btn" id="copy-btn" onclick="copyOutput()">◈ COPY TO CLIPBOARD</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.wrapper -->
+
+<script>
+const DATA = {
+  gender: ["男性的","女性的","中性的・androgynous","どちらとも言えない雰囲気"],
+  age: ["子ども（6〜12歳）","ティーン（13〜17歳）","青年（18〜25歳）","大人（26〜40歳）","中年（41〜59歳）","老年（60歳〜）"],
+  expression: ["にっこり笑顔","はにかみ笑い","大笑い","泣き笑い","真剣な眼差し","怒り","ふてくされ","照れ顔","驚き・目を丸くして","うつろな目","ドヤ顔","悲しみ","怪しい笑み","眠そう","ぼんやり","はっとした表情","嫌悪","感激して涙目","焦り","冷たい無表情"],
+  angle: ["正面","やや右向き","やや左向き","真横（横顔）","斜め上から","見上げるアングル","あおり（下から）","後ろ姿","振り返り","俯瞰（真上から）","斜め後ろ","目線だけこちら"],
+  hair: ["ロングストレート","ロングウェーブ","ショートカット","ボブ","ツインテール","ポニーテール","おさげ（三つ編み）","お団子ヘア","オールバック","前髪なし","長い前髪で目が隠れてる","刈り上げ","ふわふわアフロ","緩いお団子＋後れ毛","ハーフアップ","サイドに流した長髪","短髪でくせっ毛","無造作なミディアム","編み込み","左右非対称"],
+  pose: ["両手を広げて立つ","腕組みして立つ","座って膝を抱える","走っている","ジャンプしている","しゃがんでいる","寝転んでいる","片手を差し伸べている","背中を向けている","壁にもたれかかっている","物を持ち上げている","踊っている","転んでいる","手を振っている","祈るように手を合わせている","指をさしている"],
+  outfit: ["制服（学校）","セーラー服","スーツ","ドレス","和服・着物","甲冑","マント付きローブ","スポーツウェア","ラフなパーカー＋デニム","ゴスロリ","軍服","白衣","浴衣","作業着","魔法使いの服","宇宙服","チャイナドレス","コート","ぼろぼろのボロ服","ノースリーブ"],
+  weather: ["晴れ","曇り","小雨","激しい雨","雷雨","霧","雪","吹雪","砂嵐","虹","台風前の不穏な空","花びら舞う春風","真夏の炎天下","紅葉舞う秋","凍てつく冬","夕焼け空","嵐の後の静けさ","粉雪がちらつく","春霞","蒸し暑い夏夜"],
+  scene: ["学校の屋上","海辺","路地裏","花畑","廃墟のビル","森の泉","列車の中","図書館","魔法の塔","祭りの境内","宇宙空間","窓際","カフェ","戦場跡","湖","地下通路","異世界の空","夜市","砂漠のオアシス","神社","海底","洞窟","山頂","橋の上","市場","王宮の廊下"],
+  vibe: ["無口でミステリアス","元気いっぱい","クール系","天然でふんわり","ちょっとS気質","純粋・無邪気","腹黒い","頼れる兄貴・姉貴","孤独を愛する一匹狼","お調子者","おっとり癒し系","過去を抱えた影あり","アイドル的な明るさ","危なっかしい","信念の人","意地っ張り"],
+  color: [
+    {name:"珊瑚色",hex:"#FF6B6B"},{name:"若草色",hex:"#8FBC45"},{name:"瑠璃色",hex:"#5272B4"},
+    {name:"桃色",hex:"#FFB7C5"},{name:"藤色",hex:"#9B7FA6"},{name:"深緑",hex:"#2D5A27"},
+    {name:"琥珀色",hex:"#FFAA33"},{name:"鉄紺",hex:"#1C2B4B"},{name:"朱色",hex:"#E8430C"},
+    {name:"水色",hex:"#87CEEB"},{name:"金色",hex:"#D4AF37"},{name:"銀色",hex:"#C0C0C0"},
+    {name:"漆黒",hex:"#1A1A1A"},{name:"乳白色",hex:"#F5F0E8"},{name:"橄欖色（オリーブ）",hex:"#708238"},
+    {name:"紅梅色",hex:"#E87CA0"},{name:"空色",hex:"#87AADE"},{name:"海松色（みるいろ）",hex:"#5C7A4A"},
+    {name:"青紫",hex:"#7B5EA7"},{name:"焦げ茶",hex:"#5C3A1E"},
+  ],
+};
+
+const LABELS = {
+  gender:'見た目の性別', age:'年齢帯', expression:'表情 / 感情',
+  angle:'顔の向き / アングル', hair:'髪型', pose:'姿勢 / ポーズ',
+  outfit:'服装 / 衣装', weather:'季節 / 天気', scene:'場所',
+  vibe:'キャラの性格 / 雰囲気', color:'テーマカラー',
+};
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function glitchAnimate(el) {
+  el.classList.remove('glitched');
+  void el.offsetWidth;
+  el.classList.add('glitched');
+}
+
+function rollOne(key) {
+  if (key === 'color') {
+    const c = pick(DATA.color);
+    const nameEl = document.getElementById('val-color');
+    const hexEl  = document.getElementById('val-hex');
+    const sw     = document.getElementById('swatch');
+    nameEl.textContent = c.name;
+    hexEl.textContent  = c.hex;
+    sw.style.background = c.hex;
+    sw.style.boxShadow  = `0 0 14px ${c.hex}99`;
+    glitchAnimate(nameEl);
+  } else {
+    const el = document.getElementById('val-' + key);
+    el.textContent = pick(DATA[key]);
+    glitchAnimate(el);
+  }
+  updateOutput();
+}
+
+function rollAll() {
+  const keys = ['gender','age','expression','angle','hair','pose','outfit','weather','scene','vibe'];
+  keys.forEach((k, i) => setTimeout(() => rollOne(k), i * 55));
+  setTimeout(() => { rollOne('color'); setTimeout(updateOutput, 80); }, keys.length * 55);
+  spawnBurst();
+}
+
+function getVal(key) {
+  if (key === 'color') {
+    const n = document.getElementById('val-color').textContent;
+    const h = document.getElementById('val-hex').textContent;
+    return n && n !== '—' ? `${n}（${h}）` : null;
+  }
+  const el = document.getElementById('val-' + key);
+  const v = el ? el.textContent : '';
+  return v && v !== '—' ? v : null;
+}
+
+function updateOutput() {
+  const keys = ['gender','age','expression','angle','hair','pose','outfit','weather','scene','vibe','color'];
+  const lines = keys.map(k => { const v=getVal(k); return v?`${LABELS[k]}：${v}`:null; }).filter(Boolean);
+  const box = document.getElementById('output-text');
+  if (!lines.length) { box.innerHTML = 'まずROLLしてね ◈'; return; }
+  box.innerHTML = lines.map(l => {
+    const idx = l.indexOf('：');
+    return `${l.slice(0,idx)}：<em>${l.slice(idx+1)}</em>`;
+  }).join('\n');
+}
+
+function copyOutput() {
+  const keys = ['gender','age','expression','angle','hair','pose','outfit','weather','scene','vibe','color'];
+  const lines = keys.map(k => { const v=getVal(k); return v?`${LABELS[k]}：${v}`:null; }).filter(Boolean);
+  if (!lines.length) return;
+  navigator.clipboard.writeText('【イラストお題】\n' + lines.join('\n')).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✅ COPIED!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '◈ COPY TO CLIPBOARD'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+/* PARTICLES */
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor(x, y, burst) {
+    this.burst = !!burst;
+    this.x = x ?? Math.random() * canvas.width;
+    this.y = y ?? Math.random() * canvas.height;
+    if (this.burst) {
+      const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
+      this.vx = Math.cos(a)*s; this.vy = Math.sin(a)*s;
+      this.life = 1; this.decay = 0.02 + Math.random()*0.03;
+      this.size = 1.5 + Math.random()*2;
+      this.color = Math.random()<.5 ? '#00e5ff' : '#ff2d78';
+    } else {
+      this.vx = (Math.random()-.5)*.3; this.vy = -.2 - Math.random()*.3;
+      this.life = .4 + Math.random()*.6; this.decay = .002 + Math.random()*.003;
+      this.size = .8 + Math.random()*1.2;
+      this.color = Math.random()<.6 ? '#00e5ff' : '#9b4dff';
+    }
+  }
+  update() { this.x+=this.vx; this.y+=this.vy; this.life-=this.decay; }
+  draw() {
+    ctx.save(); ctx.globalAlpha = Math.max(0, this.life);
+    ctx.fillStyle = this.color; ctx.shadowBlur = 6; ctx.shadowColor = this.color;
+    ctx.fillRect(this.x, this.y, this.size, this.size); ctx.restore();
+  }
+}
+
+for (let i=0; i<60; i++) particles.push(new Particle());
+
+function spawnBurst() {
+  const cx = canvas.width*.5, cy = canvas.height*.3;
+  for (let i=0; i<45; i++) particles.push(new Particle(cx, cy, true));
+}
+
+function animLoop() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles = particles.filter(p => p.life > 0);
+  while (particles.filter(p=>!p.burst).length < 60) particles.push(new Particle());
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animLoop);
+}
+animLoop();
+
+rollAll();
+</script>
+</body>
+</html>
